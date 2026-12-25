@@ -4,27 +4,106 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <link href="/dist/styles.css" rel="stylesheet">
-    
-    <title>%VITE_APP_TITLE%</title> <meta name="title" content="Ormen Lange React App" />
-    <meta name="description" content="A robust React boilerplate created for rapid development with modern styling." />
-    <meta name="keywords" content="react, boilerplate, vite, starter, template" />
-    <meta name="author" content="Your Name or Company" />
-    
+    <!-- Primary SEO Meta Tags (Update per client or dynamically via SEO.jsx) -->
+    <title>Ormen Lange Digital — Modern Web &amp; App Studio</title>
+    <meta name="title" content="Ormen Lange Digital — Modern Web & App Studio" />
+    <meta
+      name="description"
+      content="A fast, accessible, client-ready React and PHP web template built for Lighthouse performance and effortless customization."
+    />
+    <meta
+      name="keywords"
+      content="web design, react template, lighthouse, modern website, digital studio"
+    />
+    <meta name="author" content="Ormen Lange Digital" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://www.yourdomain.com/" />
+
+    <!-- Icons -->
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="apple-touch-icon" href="/vite.svg" />
 
+    <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ormen Lange Digital" />
     <meta property="og:url" content="https://www.yourdomain.com/" />
-    <meta property="og:title" content="Ormen Lange React App" />
-    <meta property="og:description" content="A robust React boilerplate created for rapid development with modern styling." />
+    <meta property="og:title" content="Ormen Lange Digital — Modern Web & App Studio" />
+    <meta
+      property="og:description"
+      content="A fast, accessible, client-ready React and PHP web template built for Lighthouse performance and effortless customization."
+    />
     <meta property="og:image" content="https://www.yourdomain.com/social-preview.jpg" />
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://www.yourdomain.com/" />
-    <meta property="twitter:title" content="Ormen Lange React App" />
-    <meta property="twitter:description" content="A robust React boilerplate created for rapid development with modern styling." />
-    <meta property="twitter:image" content="https://www.yourdomain.com/social-preview.jpg" />
+    <meta property="og:image:alt" content="Ormen Lange Digital preview banner" />
+    <meta property="og:locale" content="en_US" />
 
-    <meta name="theme-color" content="#2563eb" /> </head>
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://www.yourdomain.com/" />
+    <meta name="twitter:title" content="Ormen Lange Digital — Modern Web & App Studio" />
+    <meta
+      name="twitter:description"
+      content="A fast, accessible, client-ready React and PHP web template built for Lighthouse performance and effortless customization."
+    />
+    <meta name="twitter:image" content="https://www.yourdomain.com/social-preview.jpg" />
+    <meta name="twitter:site" content="@ormenlangedigital" />
+
+    <meta name="theme-color" content="#2563eb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Ormen Lange Digital",
+        "url": "https://www.yourdomain.com/",
+        "logo": "https://www.yourdomain.com/vite.svg",
+        "description": "A fast, accessible, client-ready React and PHP web template built for Lighthouse performance and effortless customization.",
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "customer support",
+          "email": "hello@ormenlangedigital.example"
+        }
+      }
+    </script>
+
+    <!-- Prevent flash of incorrect theme on initial paint -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('ol_theme_mode');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (stored === 'dark' || (!stored && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+          var paletteRaw = localStorage.getItem('ol_custom_theme');
+          if (paletteRaw) {
+            var palette = JSON.parse(paletteRaw);
+            var mode = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+            var tokens = palette && palette[mode];
+            if (tokens) {
+              var map = {
+                primary: '--color-primary',
+                primaryHover: '--color-primary-hover',
+                accent: '--color-accent',
+                bg: '--color-bg-body',
+                surface: '--color-surface',
+                surfaceAlt: '--color-surface-alt',
+                text: '--color-text-main',
+                textMuted: '--color-text-muted',
+                border: '--color-border',
+              };
+              Object.keys(map).forEach(function (k) {
+                if (tokens[k]) {
+                  document.documentElement.style.setProperty(map[k], tokens[k]);
+                }
+              });
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

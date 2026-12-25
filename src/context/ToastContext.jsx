@@ -1,84 +1,55 @@
-import { useState, createContext, useContext, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import { ToastContext } from './toastStore';
 
-// --------------------------------------------------------------------------
-// PART 1: THE CONTEXT & HOOK
-// --------------------------------------------------------------------------
-const ToastContext = createContext();
-
-export function useToast() {
-  const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error('useToast must be used within a ToastProvider');
-  }
-  return context;
-}
-
-// --------------------------------------------------------------------------
-// PART 2: THE PROVIDER
-// --------------------------------------------------------------------------
-export function ToastProvider({ children }) {
+export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
-
-  const addToast = useCallback((message, type = 'info', duration = 3000) => {
-  // Generates a unique string like "36b8f84d-df4e-4d49..."
-  const id = crypto.randomUUID(); 
-  
-  setToasts((prev) => [...prev, { id, message, type, duration }]);
-}, []);
 
   const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
-  return (
-    <ToastContext.Provider value={{ addToast, removeToast }}>
-      {children}
-      <ToastContainer toasts={toasts} removeToast={removeToast} />
-    </ToastContext.Provider>
+  const addToast = useCallback(
+    (message, type = 'info') => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => [...prev, { id, message, type }]);
+      setTimeout(() => removeToast(id), 4000);
+    },
+    [removeToast]
   );
-}
 
-// --------------------------------------------------------------------------
-// PART 3: THE VISUALS (The bit you were missing!)
-// --------------------------------------------------------------------------
-function ToastContainer({ toasts, removeToast }) {
-  return (
-    // fixed top-5 right-5 z-[9999] flex flex-col gap-3
-    <div className="fixed top-5 right-5 z-9999 flex flex-col gap-3 pointer-events-none">
-      {toasts.map((toast) => (
-        <ToastItem key={toast.id} {...toast} removeToast={removeToast} />
-      ))}
-    </div>
-  );
-}
-
-function ToastItem({ id, message, type, duration, removeToast }) {
-  // Auto-dismiss logic remains the same
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      removeToast(id);
-    }, duration);
-    return () => clearTimeout(timer);
-  }, [id, duration, removeToast]);
-
-  // Map "type" to Tailwind colors
-  const typeStyles = {
-    info: 'bg-blue-500',
-    success: 'bg-green-500',
-    error: 'bg-red-500',
-    warning: 'bg-amber-500',
+  const variantClasses = {
+    success: 'bg-emerald-600 text-white border-emerald-500',
+    error: 'bg-rose-600 text-white border-rose-500',
+    warning: 'bg-amber-500 text-slate-950 border-amber-400',
+    info: 'bg-slate-800 text-white border-slate-700',
   };
 
   return (
-    <div
-      onClick={() => removeToast(id)}
-      className={`
-        ${typeStyles[type] || 'bg-gray-500'} 
-        text-white px-5 py-3 rounded-lg shadow-lg cursor-pointer pointer-events-auto
-        min-w-62.5 font-sans animate-in slide-in-from-right fade-in duration-300
-      `}
-    >
-      {message}
-    </div>
+    <ToastContext.Provider value={{ addToast, removeToast }}>
+      {children}
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"
+      >
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            role="status"
+            className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium transition-all ${variantClasses[toast.type] || variantClasses.info}`}
+          >
+            <span>{toast.message}</span>
+            <button
+              type="button"
+              onClick={() => removeToast(toast.id)}
+              aria-label="Dismiss notification"
+              className="opacity-80 hover:opacity-100 leading-none text-base cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
   );
-}
+};

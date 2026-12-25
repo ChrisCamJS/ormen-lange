@@ -1,74 +1,81 @@
 // src/services/api.js
+// Unified API client for the Ormen Lange Headless PHP API.
+// In dev, Vite proxies /api -> AMPPS Apache (configured in vite.config.js).
+// In production on the same domain, /api hits the deployed PHP folder directly.
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
-/**
- * A wrapper around the native fetch API.
- * It handles the base URL and standard headers automatically.
- */
+let csrfToken = '';
+
+export function setCsrfToken(token) {
+  csrfToken = token || '';
+}
+
+export function getCsrfToken() {
+  return csrfToken;
+}
+
 export const apiClient = {
-    get: async (endpoint, options = {}) => {
-        return customFetch(endpoint, { ...options, method: 'GET' });
-    },
-    post: async (endpoint, body, options = {}) => {
-        return customFetch(endpoint, {
-            ...options,
-            method: 'POST',
-            body: JSON.stringify(body),
-        });
-    },
-    put: async (endpoint, body, options = {}) => {
-        return customFetch(endpoint, {
-            ...options,
-            method: 'PUT',
-            body: JSON.stringify(body),
-        });
-    },
-    delete: async (endpoint, options = {}) => {
-        return customFetch(endpoint, { ...options, method: 'DELETE' });
-    }
+  get: (endpoint, options = {}) => customFetch(endpoint, { ...options, method: 'GET' }),
+  post: (endpoint, body, options = {}) =>
+    customFetch(endpoint, {
+      ...options,
+      method: 'POST',
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
+  put: (endpoint, body, options = {}) =>
+    customFetch(endpoint, {
+      ...options,
+      method: 'PUT',
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
+  patch: (endpoint, body, options = {}) =>
+    customFetch(endpoint, {
+      ...options,
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  delete: (endpoint, options = {}) => customFetch(endpoint, { ...options, method: 'DELETE' }),
 };
 
-/* Internal helper function */
-async function customFetch(endpoint, options) {
-    // 1. DEFINE THE URL (This was missing!)
-    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-    const url = `${BASE_URL}${cleanEndpoint}`;
+async function customFetch(endpoint, options = {}) {
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const url = `${BASE_URL}${cleanEndpoint}`;
+  const method = (options.method || 'GET').toUpperCase();
+  const isFormData = options.body instanceof FormData;
 
-    console.log("🚀 API Request starting...");
-    console.log("🎯 Target URL:", url);
+  const headers = { ...(options.headers || {}) };
+  if (method !== 'GET' && !isFormData && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (method !== 'GET' && csrfToken) {
+    headers['X-CSRF-Token'] = csrfToken;
+  }
 
-    // 2. DEFINE HEADERS (The "Smart" way that doesn't anger CORS)
-    const defaultHeaders = {};
-    
-    // Only add JSON header if we are NOT doing a GET request
-    if (options.method && options.method !== 'GET') {
-        defaultHeaders['Content-Type'] = 'application/json';
-    }
+  const response = await fetch(url, {
+    ...options,
+    method,
+    headers,
+    credentials: 'include',
+  });
 
-    const config = {
-        ...options,
-        headers: {
-            ...defaultHeaders,
-            ...options.headers,
-        },
-    };
+  if (response.status === 204) {
+    return {};
+  }
 
-    try {
-        // 3. FETCH
-        const response = await fetch(url, config);
-        
-        // Handle 404/500 errors
-        if (!response.ok) {
-            throw new Error(`API Error: ${response.status} ${response.statusText}`);
-        }
+  let data = null;
+  const contentType = response.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  }
 
-        // Return empty object for 204 No Content
-        if (response.status === 204) return {};
-        
-        return await response.json();
-    } catch (error) {
-        console.error('API Request Failed:', error);
-        throw error;
-    }
+  if (!response.ok) {
+    const message = data?.error || `Request failed (${response.status} ${response.statusText})`;
+    const err = new Error(message);
+    err.status = response.status;
+    err.data = data;
+    throw err;
+  }
+
+  return data;
 }
